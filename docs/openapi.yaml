@@ -1,0 +1,231 @@
+openapi: 3.0.3
+info:
+  title: Game club play counter API
+  version: 0.2.0
+  description: Game, play and administrative endpoints. All bodies are JSON and HTTPS is required.
+servers:
+  - url: https://counter.example.com/api
+paths:
+  /add_game.php:
+    post:
+      operationId: addGame
+      summary: Add a game, or rename it and mark it as owned again
+      description: An existing game keeps its UUID, so printed QR codes stay valid.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [game, name, secret]
+              properties:
+                game: { $ref: '#/components/schemas/GameId' }
+                name: { $ref: '#/components/schemas/Name' }
+                secret: { $ref: '#/components/schemas/Secret' }
+            example: { game: 13, name: CATAN, secret: your-long-random-secret }
+      responses:
+        '200':
+          description: Game stored
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [game, name, uuid, url]
+                properties:
+                  game: { $ref: '#/components/schemas/GameId' }
+                  name: { $ref: '#/components/schemas/Name' }
+                  uuid: { type: string, format: uuid }
+                  url: { type: string, format: uri, description: Link for the QR code }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /remove_game.php:
+    post:
+      operationId: removeGame
+      summary: Mark a game as no longer owned (play history is kept)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [game, secret]
+              properties:
+                game: { $ref: '#/components/schemas/GameId' }
+                secret: { $ref: '#/components/schemas/Secret' }
+            example: { game: 13, secret: your-long-random-secret }
+      responses:
+        '200':
+          description: Game marked as not owned
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [game, name, owned]
+                properties:
+                  game: { $ref: '#/components/schemas/GameId' }
+                  name: { $ref: '#/components/schemas/Name' }
+                  owned: { type: boolean, enum: [false] }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: Unknown game
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /game.php:
+    get:
+      operationId: getGame
+      summary: Get the game belonging to a QR code
+      description: Read-only. Never records a play.
+      parameters:
+        - name: game
+          in: query
+          required: true
+          schema: { $ref: '#/components/schemas/GameId' }
+        - name: key
+          in: query
+          required: true
+          description: The game's UUID from the QR link
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Game found
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [game, name, owned]
+                properties:
+                  game: { $ref: '#/components/schemas/GameId' }
+                  name: { $ref: '#/components/schemas/Name' }
+                  owned: { type: boolean }
+              example: { game: 13, name: CATAN, owned: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403':
+          description: HTTPS not used
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Unknown game or wrong key
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '405':
+          description: Method other than GET
+          headers:
+            Allow:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /play.php:
+    post:
+      operationId: recordPlay
+      summary: Record that a game was played
+      description: A repeat within 5 minutes is not counted again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [game, key]
+              properties:
+                game: { $ref: '#/components/schemas/GameId' }
+                key: { type: string, format: uuid, description: The game's UUID from the QR link }
+            example: { game: 13, key: 3f2b8c1e-7a4d-4e9b-9c61-2d5f0a8b7e34 }
+      responses:
+        '201':
+          description: Play counted (counted is true)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PlayResult' }
+        '200':
+          description: Already counted in the last 5 minutes (counted is false)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PlayResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403':
+          description: HTTPS not used
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Unknown game or wrong key
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Game is no longer owned
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '405':
+          description: Method other than POST
+          headers:
+            Allow:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500': { $ref: '#/components/responses/ServerError' }
+components:
+  schemas:
+    PlayResult:
+      type: object
+      required: [game, name, counted]
+      properties:
+        game: { $ref: '#/components/schemas/GameId' }
+        name: { $ref: '#/components/schemas/Name' }
+        counted: { type: boolean }
+    GameId:
+      type: integer
+      format: int64
+      minimum: 1
+      maximum: 4294967295
+      description: BoardGameGeek game ID
+    Name:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: Surrounding whitespace is trimmed
+    Secret:
+      type: string
+      minLength: 20
+      description: Administrator secret from the server configuration
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+  responses:
+    BadRequest:
+      description: Body is not valid JSON, or a field is missing or invalid
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: Wrong or missing secret, or HTTPS not used
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    MethodNotAllowed:
+      description: Method other than POST
+      headers:
+        Allow:
+          schema: { type: string }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ServerError:
+      description: Unexpected server error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
