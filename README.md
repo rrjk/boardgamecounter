@@ -49,3 +49,10 @@ Run `npm run build` in `web/` and upload the contents of `web/dist/` to
 `/public_html/counter`, next to `api/`.
 
 Your local `config.php` must not be uploaded over the server's one.
+
+## Formatting and caching
+In `web/`, `npm run format` formats the code with Prettier and `npm run format:check` only checks it.
+
+Vite adds a content hash to the files in `dist/assets/`. `web/public/.htaccess` is copied into
+the build and stops browsers from using outdated HTML. It is a hidden file: upload it too.
+You may delete the old `assets/` folder on the server before uploading a new build.

@@ -1,4 +1,4 @@
-config.php
-config.deploy.php
+counter/config.php
 web/node_modules/
 web/dist/
+config.deploy.php

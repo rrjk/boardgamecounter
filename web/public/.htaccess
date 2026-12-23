@@ -1,0 +1,7 @@
+# HTML keeps a fixed name, so browsers must check for a newer version.
+# Files in assets/ have a content hash in their name.
+<IfModule mod_headers.c>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
