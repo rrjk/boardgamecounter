@@ -31,7 +31,7 @@ Base address: `https://counter.example.com/api` (replace `counter.example.com` w
     curl "https://counter.example.com/api/game.php?game=13&key=YOUR_UUID"
     curl -X POST https://counter.example.com/api/play.php -d "{\"game\":13,\"key\":\"YOUR_UUID\"}"
 
-The QR link points to `game.html`, which has not been built yet.
+The QR link points to `game.html`, the phone page that counts a play.
 
 ## Local development (Windows)
 Needs XAMPP and Node.js LTS.
