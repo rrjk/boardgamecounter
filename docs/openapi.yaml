@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Game club play counter API
-  version: 0.2.0
+  version: 0.3.0
   description: Game, play and administrative endpoints. All bodies are JSON and HTTPS is required.
 servers:
   - url: https://counter.example.com/api
@@ -176,8 +176,78 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '500': { $ref: '#/components/responses/ServerError' }
+  /stats.php:
+    post:
+      operationId: getStats
+      summary: Plays per owned game in a period
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, period]
+              properties:
+                code: { type: string, minLength: 12, description: Member code }
+                period: { type: string, enum: [week, month, year, all] }
+                year: { type: integer, description: ISO week-year for weeks. Omit for the current period. }
+                number: { type: integer, description: ISO week or month }
+            example: { code: your member code, period: week, year: 2026, number: 52 }
+      responses:
+        '200':
+          description: Games sorted by plays. Fields other than period and games are absent for all.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [period, games]
+                properties:
+                  period: { type: string, enum: [week, month, year, all] }
+                  year: { type: integer }
+                  number: { type: integer }
+                  from: { type: string, format: date }
+                  to: { type: string, format: date, description: "Last day, included" }
+                  previous: { $ref: '#/components/schemas/PeriodRef' }
+                  next:
+                    allOf: [{ $ref: '#/components/schemas/PeriodRef' }]
+                    nullable: true
+                  games:
+                    type: array
+                    items:
+                      type: object
+                      required: [game, name, plays]
+                      properties:
+                        game: { $ref: '#/components/schemas/GameId' }
+                        name: { $ref: '#/components/schemas/Name' }
+                        plays: { type: integer, minimum: 0 }
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: Wrong member code, or HTTPS not used
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '405':
+          description: Method other than POST
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 components:
   schemas:
+    PeriodRef:
+      type: object
+      required: [year]
+      properties:
+        year: { type: integer }
+        number: { type: integer }
     PlayResult:
       type: object
       required: [game, name, counted]

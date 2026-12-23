@@ -4,7 +4,7 @@ export default defineConfig({
   base: './', // relative paths, so the build works in any folder
   build: {
     rolldownOptions: {
-      input: ['game.html'], // add stats.html and admin.html here later
+      input: ['game.html', 'stats.html'],
     },
   },
   server: {

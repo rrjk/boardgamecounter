@@ -1,5 +1,5 @@
 /** Runtime checks for API responses, since TypeScript types vanish in the build. */
-import type { Game, PlayResult } from './types';
+import type { Game, PlayResult, Stats } from './types';
 
 /**
  * Checks that a value is an object, so its fields can be read.
@@ -38,5 +38,26 @@ export function isPlayResult(value: unknown): value is PlayResult {
     typeof value.game === 'number' &&
     typeof value.name === 'string' &&
     typeof value.counted === 'boolean'
+  );
+}
+
+/**
+ * Checks that a response body of stats.php has the fields the page relies on.
+ *
+ * @param value - Parsed JSON.
+ * @returns True if the period and every game row are well formed.
+ */
+export function isStats(value: unknown): value is Stats {
+  return (
+    isObject(value) &&
+    typeof value.period === 'string' &&
+    Array.isArray(value.games) &&
+    value.games.every(
+      row =>
+        isObject(row) &&
+        typeof row.game === 'number' &&
+        typeof row.name === 'string' &&
+        typeof row.plays === 'number',
+    )
   );
 }

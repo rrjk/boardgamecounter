@@ -1,5 +1,11 @@
-import { isGame, isPlayResult } from './guards';
-import type { GameResult, PlayOutcome } from './types';
+import { isGame, isPlayResult, isStats } from './guards';
+import type {
+  GameResult,
+  Period,
+  PeriodRef,
+  PlayOutcome,
+  StatsResult,
+} from './types';
 
 /** How long to wait for the server, in milliseconds. */
 const TIMEOUT_MS = 10_000;
@@ -84,4 +90,28 @@ export async function recordPlay(
   const body = await readJson(response, isPlayResult);
   if (!body) return 'error';
   return body.counted ? 'counted' : 'already';
+}
+
+/**
+ * Fetches the plays per game.
+ *
+ * @param code - Member code.
+ * @param period - Kind of period.
+ * @param ref - Which one; omit for the current period.
+ * @returns The statistics, `denied` for a wrong code, or `error`.
+ */
+export async function getStats(
+  code: string,
+  period: Period,
+  ref?: PeriodRef,
+): Promise<StatsResult> {
+  const response = await call('stats.php', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code, period, ...ref }),
+  });
+  if (response?.status === 403) return { kind: 'denied' };
+  if (!response?.ok) return { kind: 'error' };
+  const stats = await readJson(response, isStats);
+  return stats ? { kind: 'ok', stats } : { kind: 'error' };
 }

@@ -7,6 +7,8 @@ return [
     'db_password'   => 'CHANGE_ME',
     // At least 20 characters. Generate: php -r "echo bin2hex(random_bytes(32));"
     'admin_secret'  => '',
+    // For the statistics page, at least 12 characters, e.g. a few random words.
+    'member_code'   => '',
     'site_url'      => 'https://counter.example.com',
     'require_https' => true,
 ];

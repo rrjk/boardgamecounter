@@ -56,3 +56,7 @@ In `web/`, `npm run format` formats the code with Prettier and `npm run format:c
 Vite adds a content hash to the files in `dist/assets/`. `web/public/.htaccess` is copied into
 the build and stops browsers from using outdated HTML. It is a hidden file: upload it too.
 You may delete the old `assets/` folder on the server before uploading a new build.
+
+## Statistics
+Set `member_code` (at least 12 characters) in `config.php`, then open `stats.html`.
+`POST stats.php` returns plays per owned game. Test the period logic with `php tests/periods_test.php`.

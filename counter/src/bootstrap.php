@@ -166,3 +166,20 @@ function uuid4(): string
     // 32 hex characters, split in blocks of 4 and joined with dashes.
     return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($b), 4));
 }
+
+/**
+ * Ends the script unless the body contains the club's member code.
+ *
+ * @param array $body Decoded JSON request body.
+ * @return void
+ */
+function require_member(array $body): void
+{
+    $expected = config()['member_code'] ?? '';
+    $given = $body['code'] ?? null;
+    // A missing or short configured code disables access.
+    if (strlen($expected) < 12 || !is_string($given) || !hash_equals($expected, $given)) {
+        sleep(1); // slows down guessing
+        respond(403, ['error' => 'Wrong member code']);
+    }
+}
