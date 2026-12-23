@@ -32,3 +32,20 @@ Base address: `https://counter.example.com/api` (replace `counter.example.com` w
     curl -X POST https://counter.example.com/api/play.php -d "{\"game\":13,\"key\":\"YOUR_UUID\"}"
 
 The QR link points to `game.html`, which has not been built yet.
+
+## Local development (Windows)
+Needs XAMPP and Node.js LTS.
+
+1. Start MySQL in the XAMPP control panel (start Apache too, for phpMyAdmin).
+2. In phpMyAdmin (http://localhost/phpmyadmin) create a database `club` and import `sql/001_init.sql`.
+3. Copy `counter/config.example.php` to `counter/config.php`. Set `db_dsn` with `dbname=club`,
+   `db_user` to `root`, `db_password` to empty, `require_https` to `false`,
+   `site_url` to `http://localhost:5173` and choose an `admin_secret`.
+4. In the repository root: `C:\xampp\php\php.exe -S localhost:8000 -t public_html/counter`
+5. In a second window: `cd web`, `npm install`, `npm run dev`
+
+## Deploy the website
+Run `npm run build` in `web/` and upload the contents of `web/dist/` to
+`/public_html/counter`, next to `api/`.
+
+Your local `config.php` must not be uploaded over the server's one.
